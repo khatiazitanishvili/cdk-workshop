@@ -26,7 +26,7 @@ export class WorkshopPipelineStack extends Stack {
     const pipeline = new CodePipeline(this, "Pipeline", {
       pipelineName: "WorkshopPipeline",
       synth: new CodeBuildStep("SynthStep", {
-        input: CodePipelineSource.s3(gitBucket, "workshop-repo/"),
+        input: CodePipelineSource.s3(gitBucket, "workshop-repo/refs/heads/main/repo.zip"),
         commands: [
           "npm ci", 
           "npm run build", 
