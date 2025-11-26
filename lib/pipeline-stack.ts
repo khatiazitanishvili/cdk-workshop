@@ -35,7 +35,6 @@ export class WorkshopPipelineStack extends Stack {
     const pipeline = new CodePipeline(this, "Pipeline", {
       pipelineName: "WorkshopPipeline",
       pipelineType: PipelineType.V2,
-//      variables: [environmentVariable, versionVariable],
       synth: new CodeBuildStep("SynthStep", {
         input: CodePipelineSource.s3(gitBucket, "workshop-repo/refs/heads/main/repo.zip"),
         commands: [
@@ -43,12 +42,28 @@ export class WorkshopPipelineStack extends Stack {
           "npm run build", 
           "npx cdk synth"
         ],
-//        env: {
-//          ENVIRONMENT: environmentVariable.reference(),
-//          VERSION: versionVariable.reference(),
-//        },
+        env: {
+          ENVIRONMENT: environmentVariable.reference(),
+          VERSION: versionVariable.reference(),
+        },
       }),
     });
+
+    // Use escape hatch to add variables to the underlying Pipeline CloudFormation resource
+    // CodePipeline doesn't expose variables directly, so we modify the CFN resource
+    const cfnPipeline = pipeline.pipeline.node.defaultChild as any;
+    cfnPipeline.addPropertyOverride('Variables', [
+      {
+        Name: 'ENVIRONMENT',
+        Description: 'Deployment environment',
+        DefaultValue: 'dev',
+      },
+      {
+        Name: 'VERSION',
+        Description: 'Application version',
+        DefaultValue: '1.0.0',
+      },
+    ]);
 
     // Add deployment stage
     const deploy = new WorkshopPipelineStage(this, "Deploy");
