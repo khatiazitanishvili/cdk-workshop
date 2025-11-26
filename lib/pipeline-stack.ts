@@ -1,8 +1,8 @@
-import { Stack, StackProps, RemovalPolicy } from "aws-cdk-lib";
+import { Stack, StackProps, RemovalPolicy, Aspects, IAspect, CfnResource } from "aws-cdk-lib";
 import { Bucket, BlockPublicAccess } from "aws-cdk-lib/aws-s3";
 import { CodeBuildStep, CodePipeline, CodePipelineSource } from "aws-cdk-lib/pipelines";
-import { PipelineType, Variable } from "aws-cdk-lib/aws-codepipeline";
-import { Construct } from "constructs";
+import { PipelineType, Variable, CfnPipeline } from "aws-cdk-lib/aws-codepipeline";
+import { Construct, IConstruct } from "constructs";
 import { WorkshopPipelineStage } from "./pipeline-stage";
 
 export class WorkshopPipelineStack extends Stack {
@@ -36,37 +36,39 @@ export class WorkshopPipelineStack extends Stack {
       pipelineName: "WorkshopPipeline",
       pipelineType: PipelineType.V2,
       synth: new CodeBuildStep("SynthStep", {
-        input: CodePipelineSource.s3(gitBucket, "workshop-repo/refs/heads/main/repo.zip"),
+        input: CodePipelineSource.s3(gitBucket, "workshop-repository/refs/heads/main/repo.zip"),
         commands: [
           "npm ci", 
           "npm run build", 
-          "npx cdk synth"
+          "npx cdk synth CdkWorkshopPipelineStack"
         ],
-        env: {
-          ENVIRONMENT: environmentVariable.reference(),
-          VERSION: versionVariable.reference(),
-        },
       }),
     });
 
-    // Use escape hatch to add variables to the underlying Pipeline CloudFormation resource
-    // CodePipeline doesn't expose variables directly, so we modify the CFN resource
-    const cfnPipeline = pipeline.pipeline.node.defaultChild as any;
-    cfnPipeline.addPropertyOverride('Variables', [
-      {
-        Name: 'ENVIRONMENT',
-        Description: 'Deployment environment',
-        DefaultValue: 'dev',
-      },
-      {
-        Name: 'VERSION',
-        Description: 'Application version',
-        DefaultValue: '1.0.0',
-      },
-    ]);
-
-    // Add deployment stage
+    // Add deployment stage first (this helps ensure the pipeline is created)
     const deploy = new WorkshopPipelineStage(this, "Deploy");
     const deployStage = pipeline.addStage(deploy);
+
+    // Use Aspects to add variables to the underlying Pipeline CloudFormation resource
+    // This runs during synthesis, after the pipeline is fully constructed
+    Aspects.of(this).add(new class implements IAspect {
+      visit(node: IConstruct): void {
+        // Find the CfnPipeline resource
+        if (node instanceof CfnPipeline) {
+          node.addPropertyOverride('Variables', [
+            {
+              Name: 'ENVIRONMENT',
+              Description: 'Deployment environment',
+              DefaultValue: 'dev',
+            },
+            {
+              Name: 'VERSION',
+              Description: 'Application version',
+              DefaultValue: '1.0.0',
+            },
+          ]);
+        }
+      }
+    }());
   }
 }
