@@ -6,6 +6,23 @@ A serverless application built with AWS CDK that demonstrates:
 - CI/CD pipeline with AWS CodePipeline
 - Pipeline variables for environment-based deployments
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Deployment](#deployment)
+- [Usage](#usage)
+  - [HitCounter API](#hitcounter-api)
+  - [Hit Counter Dashboard (TableViewer)](#hit-counter-dashboard-tableviewer)
+- [Testing](#testing)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Useful Commands](#useful-commands)
+- [Cleanup](#cleanup)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
 ## Overview
 
 This project is a **serverless web application with a hit counter** that tracks how many times each API endpoint is accessed. Here's how it works:
