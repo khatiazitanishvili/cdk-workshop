@@ -70,5 +70,5 @@ export class WorkshopPipelineStack extends Stack {
         }
       }
     }());
-  }
+  } 
 }
